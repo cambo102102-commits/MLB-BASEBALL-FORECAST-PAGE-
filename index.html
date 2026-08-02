@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f4f2" />
+  <title>MLB Weather</title>
+
+  <!-- All dark/black text uses Google Fonts Roboto. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --page: #eeeeeb;
+      --surface: #ffffff;
+      --surface-2: #f6f6f3;
+      --ink: #111111;
+      --muted: #626262;
+      --line: #111111;
+      --shadow: rgba(0,0,0,.28);
+      --green: #57ee7a;
+      --green-dark: #0c6525;
+      --red: #df3346;
+      --amber: #f3b51b;
+      --blue: #3178c6;
+      --focus: #005fcc;
+      --card-radius: 2px;
+    }
+
+    html[data-theme="dark"] {
+      --page: #121212;
+      --surface: #202020;
+      --surface-2: #292929;
+      --ink: #f7f7f7;
+      --muted: #c6c6c6;
+      --line: #f4f4f4;
+      --shadow: rgba(0,0,0,.55);
+      --green: #37cc60;
+      --green-dark: #dfffe6;
+      --focus: #75b7ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; background: var(--page); }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "Roboto", Arial, sans-serif;
+      transition: background-color .2s ease, color .2s ease;
+    }
+
+    button, input { font: inherit; }
+
+    button { color: inherit; }
+
+    .app-shell {
+      width: min(100%, 820px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 18px clamp(12px, 3vw, 26px) 34px;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 4px 0 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .league-logo {
+      width: clamp(108px, 20vw, 152px);
+      height: 78px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 3px;
+      padding: 4px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: clamp(1.85rem, 6vw, 3.15rem);
+      line-height: .95;
+      letter-spacing: .01em;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .icon-button, .back-button, .refresh-button {
+      border: 2px solid var(--line);
+      background: var(--surface);
+      box-shadow: 3px 3px 0 var(--line);
+      min-height: 44px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .icon-button {
+      width: 46px;
+      font-size: 1.25rem;
+    }
+
+    .back-button, .refresh-button {
+      padding: 9px 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .status-line {
+      color: var(--muted);
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .game-list {
+      display: grid;
+      gap: 18px;
+    }
+
+    .game-card {
+      width: 100%;
+      border: 4px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      min-height: 145px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: minmax(190px, 1.25fr) minmax(92px, .7fr) minmax(110px, .7fr);
+      align-items: center;
+      gap: 15px;
+      box-shadow: 7px 8px 0 var(--shadow);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 8px 10px 0 var(--shadow);
+    }
+
+    .game-card:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 4px solid var(--focus);
+      outline-offset: 4px;
+    }
+
+    .matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .team-mini { text-align: center; min-width: 0; }
+
+    .team-logo {
+      display: block;
+      width: 78px;
+      height: 72px;
+      object-fit: contain;
+      margin: 0 auto 5px;
+    }
+
+    .team-name {
+      display: block;
+      font-size: .78rem;
+      line-height: 1.05;
+      font-weight: 900;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+
+    .versus {
+      font-size: .82rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .weather-summary { text-align: center; }
+
+    .weather-display {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 76px;
+      white-space: nowrap;
+    }
+
+    .weather-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 62px;
+      min-height: 70px;
+      font-size: 4rem;
+      line-height: 1;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      filter: drop-shadow(1px 2px 1px rgba(0,0,0,.13));
+    }
+
+    .card-rain-chance {
+      display: inline-block;
+      font-size: 1.25rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .weather-label {
+      display: block;
+      margin-top: 2px;
+      font-size: .74rem;
+      line-height: 1.1;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .weather-label.alert { color: var(--red); }
+
+    .game-time-block { text-align: right; }
+
+    .card-temp {
+      display: block;
+      font-size: clamp(2rem, 5vw, 2.7rem);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .card-time {
+      display: block;
+      margin-top: 12px;
+      font-size: .86rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .card-status {
+      display: block;
+      margin-top: 5px;
+      font-size: .72rem;
+      font-weight: 900;
+      color: var(--red);
+      text-transform: uppercase;
+    }
+
+    .section-message {
+      border: 3px solid var(--line);
+      background: var(--surface);
+      padding: 22px;
+      text-align: center;
+      font-weight: 700;
+      box-shadow: 5px 6px 0 var(--shadow);
+    }
+
+    /* Detail page */
+    .detail-card {
+      border: 4px solid var(--line);
+      background: var(--surface);
+      padding: clamp(16px, 4vw, 28px);
+      box-shadow: 8px 9px 0 var(--shadow);
+    }
+
+    .detail-matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .team-large { text-align: center; }
+
+    .team-large img {
+      width: clamp(96px, 23vw, 155px);
+      height: clamp(96px, 23vw, 145px);
+      object-fit: contain;
+    }
+
+    .team-large strong {
+      display: block;
+      font-size: clamp(.95rem, 3vw, 1.25rem);
+      text-transform: uppercase;
+    }
+
+    .detail-vs {
+      padding-top: 50px;
+      font-weight: 900;
+    }
+
+    .venue-line, .date-line {
+      text-align: center;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .venue-line { font-size: 1rem; margin-top: 7px; }
+    .date-line { font-size: .9rem; margin-top: 4px; }
+
+    .status-banner {
+      width: fit-content;
+      max-width: 100%;
+      margin: 14px auto 0;
+      padding: 7px 13px;
+      border: 2px solid var(--line);
+      background: var(--green);
+      color: #061b0c;
+      font-weight: 900;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(10px, 3vw, 26px);
+      margin: 28px 0;
+    }
+
+    .metric-card {
+      border: 3px solid var(--line);
+      background: var(--surface);
+      min-height: 128px;
+      box-shadow: 5px 6px 0 var(--shadow);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .metric-title {
+      min-height: 31px;
+      padding: 7px 4px 5px;
+      background: var(--line);
+      color: var(--page);
+      font-size: .72rem;
+      font-weight: 900;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+
+    html[data-theme="dark"] .metric-title {
+      color: #111;
+      background: #f3f3f3;
+    }
+
+    .metric-value {
+      min-height: 76px;
+      padding: 13px 7px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: clamp(1.45rem, 4.7vw, 2.05rem);
+      line-height: 1;
+      font-weight: 500;
+    }
+
+    .metric-value.small { font-size: clamp(1rem, 3.6vw, 1.55rem); }
+
+    .metric-sub {
+      display: block;
+      padding: 0 6px 9px;
+      color: var(--muted);
+      font-size: .64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .metric-inline-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.75rem;
+      line-height: 1;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      filter: drop-shadow(1px 2px 1px rgba(0,0,0,.12));
+    }
+
+    .detail-rain-inline {
+      font-size: 1rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .timeline {
+      margin: 34px 2px 38px;
+      position: relative;
+    }
+
+    .timeline-readout {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: .8rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .slider-wrap {
+      position: relative;
+      height: 66px;
+      display: flex;
+      align-items: center;
+    }
+
+    .game-window {
+      position: absolute;
+      top: 7px;
+      bottom: 7px;
+      border: 2px solid rgba(0,0,0,.45);
+      background: var(--green);
+      opacity: .82;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .game-window-label {
+      position: absolute;
+      inset: 4px 2px auto;
+      text-align: center;
+      color: #08220e;
+      font-size: .68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    input[type="range"] {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 42px;
+      margin: 0;
+      background: transparent;
+      cursor: grab;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]:active { cursor: grabbing; }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: var(--line);
+      border-radius: 0;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      background: var(--line);
+      border-radius: 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 28px;
+      height: 28px;
+      margin-top: -11px;
+      border: 7px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 7px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+    }
+
+    .tick-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      margin-top: -5px;
+      font-size: .67rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .tick-row span:first-child { text-align: left; }
+    .tick-row span:last-child { text-align: right; }
+
+    .fine-print {
+      margin: 25px 2px 0;
+      color: var(--muted);
+      font-size: .72rem;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .loading {
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 12px;
+      border: 5px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 650px) {
+      .masthead { align-items: flex-start; margin-bottom: 20px; }
+      .league-logo { width: 92px; height: 58px; }
+      .brand { gap: 10px; }
+      .game-card {
+        min-height: 132px;
+        grid-template-columns: minmax(165px, 1.3fr) 74px minmax(82px, .55fr);
+        gap: 8px;
+        padding: 11px 9px;
+      }
+      .team-logo { width: 62px; height: 59px; }
+      .team-name { font-size: .64rem; }
+      .weather-display { min-height: 59px; gap: 4px; }
+      .weather-icon { min-width: 45px; min-height: 55px; font-size: 3.15rem; }
+      .card-rain-chance { font-size: .95rem; }
+      .weather-label { font-size: .6rem; }
+      .card-temp { font-size: 1.75rem; }
+      .card-time { font-size: .66rem; margin-top: 8px; }
+      .metric-grid { gap: 9px; }
+      .metric-card { min-height: 112px; }
+      .metric-title { font-size: .57rem; min-height: 29px; }
+      .metric-sub { font-size: .54rem; }
+    }
+
+    @media (max-width: 440px) {
+      .app-shell { padding-inline: 8px; }
+      .brand-title { font-size: 1.55rem; }
+      .league-logo { width: 73px; }
+      .icon-button { width: 42px; }
+      .game-card {
+        grid-template-columns: 1fr 62px 73px;
+        border-width: 3px;
+      }
+      .matchup { gap: 3px; }
+      .team-logo { width: 50px; height: 52px; }
+      .team-name { font-size: .55rem; }
+      .versus { font-size: .58rem; }
+      .weather-display { min-height: 50px; gap: 2px; }
+      .weather-icon { min-width: 38px; min-height: 48px; font-size: 2.65rem; }
+      .card-rain-chance { font-size: .78rem; }
+      .weather-label { display: none; }
+      .card-temp { font-size: 1.45rem; }
+      .card-time { font-size: .57rem; }
+      .detail-card { padding: 13px 9px 18px; }
+      .detail-matchup { gap: 6px; }
+      .detail-vs { padding-top: 38px; }
+      .metric-grid { grid-template-columns: 1fr; gap: 13px; }
+      .metric-card { min-height: 104px; }
+      .metric-value { min-height: 55px; }
+      .metric-title { font-size: .7rem; }
+      .metric-sub { font-size: .62rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app-shell">
+    <header class="masthead">
+      <div class="brand">
+        <img
+          class="league-logo"
+          src="https://www.mlbstatic.com/team-logos/league-on-light/1.svg"
+          alt="Major League Baseball"
+          onerror="this.style.display='none'"
+        >
+        <h1 class="brand-title">MLB WEATHER</h1>
+      </div>
+      <button id="themeButton" class="icon-button" type="button" aria-label="Change color theme" title="Change color theme">◐</button>
+    </header>
+
+    <section id="app" aria-live="polite">
+      <div class="loading"><div><div class="spinner"></div>Loading games…</div></div>
+    </section>
+  </main>
+
+  <script>
+  "use strict";
+
+  /*
+    MLB WEATHER — single-file GitHub Pages app
+
+    Data:
+      • Game schedule/status: MLB Stats API
+      • U.S. weather forecasts: National Weather Service API
+      • Canadian weather forecasts: Meteorological Service of Canada / ECCC GeoMet API
+      • Weather artwork: native emoji selected from official forecast wording
+
+    Optional:
+      If either endpoint is blocked in your environment, place a CORS proxy
+      URL below. The proxy must accept the original URL after its own URL:
+      Example: "https://your-proxy.example/?url="
+  */
+  const CONFIG = {
+    DAYS_AHEAD: 5,
+    REFRESH_MINUTES: 5,
+    DEFAULT_GAME_MINUTES: 180,
+    HIDE_AFTER_FINAL_MINUTES: 90,
+    CORS_PROXY: "",
+    TORONTO_TEAM_ID: 141,
+    MSC_CITYPAGE_COLLECTION: "citypageweather-realtime"
+  };
+
+  const app = document.getElementById("app");
+  const themeButton = document.getElementById("themeButton");
+  const cache = new Map();
+  let scheduleGames = [];
+  let selectedGame = null;
+  let refreshTimer = null;
+
+  const USER_TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+  const TEAM_FALLBACK_COORDS = {
+    108: [33.8003, -117.8827],  // Angels
+    109: [33.4455, -112.0667],  // D-backs
+    110: [39.2839, -76.6217],   // Orioles
+    111: [42.3467, -71.0972],   // Red Sox
+    112: [41.9484, -87.6553],   // Cubs
+    113: [39.0979, -84.5082],   // Reds
+    114: [41.4962, -81.6852],   // Guardians
+    115: [39.7559, -104.9942],  // Rockies
+    116: [42.3390, -83.0485],   // Tigers
+    117: [29.7573, -95.3555],   // Astros
+    118: [39.0517, -94.4803],   // Royals
+    119: [34.0739, -118.2400],  // Dodgers
+    120: [38.8730, -77.0074],   // Nationals
+    121: [40.7571, -73.8458],   // Mets
+    133: [38.5803, -121.5139],  // Athletics — Sacramento
+    134: [40.4469, -80.0057],   // Pirates
+    135: [32.7076, -117.1570],  // Padres
+    136: [47.5914, -122.3325],  // Mariners
+    137: [37.7786, -122.3893],  // Giants
+    138: [38.6226, -90.1928],   // Cardinals
+    139: [27.7682, -82.6534],   // Rays fallback
+    140: [32.7473, -97.0846],   // Rangers
+    141: [43.6414, -79.3894],   // Blue Jays
+    142: [44.9817, -93.2776],   // Twins
+    143: [39.9061, -75.1665],   // Phillies
+    144: [33.8907, -84.4677],   // Braves
+    145: [41.8299, -87.6338],   // White Sox
+    146: [25.7781, -80.2197],   // Marlins
+    147: [40.8296, -73.9262],   // Yankees
+    158: [43.0280, -87.9712]    // Brewers
+  };
+
+  function proxied(url) {
+    return CONFIG.CORS_PROXY ? CONFIG.CORS_PROXY + encodeURIComponent(url) : url;
+  }
+
+  async function getJSON(url, options = {}) {
+    const response = await fetch(proxied(url), {
+      cache: "no-store",
+      ...options,
+      headers: {
+        "Accept": "application/geo+json, application/json",
+        ...(options.headers || {})
+      }
+    });
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+    return response.json();
+  }
+
+  function isoDateLocal(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function addDays(date, days) {
+    const copy = new Date(date);
+    copy.setDate(copy.getDate() + days);
+    return copy;
+  }
+
+  function teamLogo(teamId) {
+    return `https://www.mlbstatic.com/team-logos/${teamId}.svg`;
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    })[ch]);
+  }
+
+  function roundToHalfHour(date) {
+    const ms = 30 * 60 * 1000;
+    return new Date(Math.round(date.getTime() / ms) * ms);
+  }
+
+  function formatTime(date, options = {}) {
+    return new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: USER_TIME_ZONE,
+      ...options
+    }).format(date);
+  }
+
+  function formatCardDate(date) {
+    const now = new Date();
+    const today = isoDateLocal(now);
+    const tomorrow = isoDateLocal(addDays(now, 1));
+    const localDate = new Intl.DateTimeFormat("en-CA", {
+      year: "numeric", month: "2-digit", day: "2-digit", timeZone: USER_TIME_ZONE
+    }).format(date);
+
+    let prefix = new Intl.DateTimeFormat(undefined, {
+      weekday: "short", month: "short", day: "numeric", timeZone: USER_TIME_ZONE
+    }).format(date);
+
+    if (localDate === today) prefix = "Today";
+    if (localDate === tomorrow) prefix = "Tomorrow";
+    return `${prefix} · ${formatTime(date)}`;
+  }
+
+  function formatDetailDate(date) {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: USER_TIME_ZONE
+    }).format(date);
+  }
+
+  function weatherPeriodAt(periods, targetDate) {
+    if (!periods?.length) return null;
+    const target = targetDate.getTime();
+
+    const exact = periods.find(period => {
+      const start = new Date(period.startTime).getTime();
+      const end = new Date(period.endTime).getTime();
+      return target >= start && target < end;
+    });
+    if (exact) return exact;
+
+    return periods.reduce((best, period) => {
+      const distance = Math.abs(new Date(period.startTime).getTime() - target);
+      return !best || distance < best.distance ? { period, distance } : best;
+    }, null)?.period || null;
+  }
+
+  function weatherCode(period) {
+    const text = `${period?.shortForecast || ""} ${period?.detailedForecast || ""}`.toLowerCase();
+    const pop = Number(period?.probabilityOfPrecipitation?.value || 0);
+
+    if (/thunder|t-?storm/.test(text)) return { label: pop >= 35 ? "Storm Risk" : "T-Storm Chance", alert: true };
+    if (/rain|shower|drizzle/.test(text)) return { label: pop >= 45 ? "Rain Risk" : "Shower Chance", alert: pop >= 45 };
+    if (/snow|sleet|ice/.test(text)) return { label: "Wintry Weather", alert: true };
+    if (/mostly cloudy|cloudy|overcast/.test(text)) return { label: "Cloudy", alert: false };
+    if (/partly cloudy|partly sunny/.test(text)) return { label: "Partly Cloudy", alert: false };
+    if (/sunny|clear/.test(text)) return { label: "Clear", alert: false };
+    return { label: period?.shortForecast || "Forecast", alert: false };
+  }
+
+  function weatherEmoji(period) {
+    const text = `${period?.shortForecast || ""} ${period?.detailedForecast || ""}`.toLowerCase();
+    const pop = Number(period?.probabilityOfPrecipitation?.value || 0);
+    const isNight = period?.isDaytime === false;
+
+    if (/tornado|funnel/.test(text)) return "🌪️";
+    if (/hurricane|tropical storm/.test(text)) return "🌀";
+    if (/thunder|t-?storm/.test(text)) return pop >= 50 ? "⛈️" : "🌩️";
+    if (/freezing rain|ice|icy/.test(text)) return "🧊";
+    if (/sleet|wintry mix/.test(text)) return "🌨️";
+    if (/snow|flurr/.test(text)) return "🌨️";
+    if (/heavy rain|rain likely|showers likely/.test(text)) return "🌧️";
+    if (/rain|shower|drizzle/.test(text)) return pop >= 40 ? "🌧️" : "🌦️";
+    if (/fog|mist|haze|smoke/.test(text)) return "🌫️";
+    if (/windy|breezy/.test(text)) return "💨";
+    if (/mostly cloudy|cloudy|overcast/.test(text)) return "☁️";
+    if (/partly cloudy|partly sunny/.test(text)) return isNight ? "☁️" : "⛅";
+    if (/mostly sunny/.test(text)) return "🌤️";
+    if (/sunny/.test(text)) return "☀️";
+    if (/clear/.test(text)) return isNight ? "🌙" : "☀️";
+    return isNight ? "🌙" : "🌤️";
+  }
+
+  function windNumber(period) {
+    const matches = String(period?.windSpeed || "").match(/\d+/g);
+    if (!matches?.length) return 0;
+    return Math.round(matches.map(Number).reduce((a,b) => a+b, 0) / matches.length);
+  }
+
+  function delayRisk(period) {
+    if (!period) return { value: "—", label: "Unavailable" };
+    const pop = Number(period.probabilityOfPrecipitation?.value || 0);
+    const text = String(period.shortForecast || "").toLowerCase();
+    let risk = pop;
+
+    if (/thunder/.test(text)) risk += 22;
+    if (/heavy rain|showers likely/.test(text)) risk += 12;
+    if (/drizzle/.test(text)) risk -= 10;
+
+    risk = Math.max(0, Math.min(95, Math.round(risk)));
+    const label = risk >= 60 ? "High" : risk >= 30 ? "Medium" : "Low";
+    return { value: `${risk}%`, label };
+  }
+
+  function homeRunPotential(period) {
+    if (!period) return "—";
+    const temp = Number(period.temperature || 70);
+    const wind = windNumber(period);
+    let score = 2.5 + (temp - 72) / 18 + wind / 22;
+    score = Math.max(1, Math.min(5, score));
+    if (score >= 4.25) return "Very High";
+    if (score >= 3.4) return "High";
+    if (score >= 2.5) return "Medium";
+    return "Low";
+  }
+
+  function weatherRating(period) {
+    if (!period) return "—";
+    const pop = Number(period.probabilityOfPrecipitation?.value || 0);
+    const temp = Number(period.temperature || 70);
+    const text = String(period.shortForecast || "").toLowerCase();
+
+    let score = 5;
+    score -= pop / 28;
+    score -= Math.max(0, Math.abs(temp - 72) - 12) / 15;
+    if (/thunder/.test(text)) score -= 1.3;
+    score = Math.max(1, Math.min(5, score));
+    return `${score.toFixed(1)} OUT OF 5`;
+  }
+
+  function gameStatus(game) {
+    return game.status?.detailedState || game.status?.abstractGameState || "Scheduled";
+  }
+
+  function isFinal(game) {
+    return game.status?.abstractGameState === "Final" ||
+      /final|completed|game over/i.test(gameStatus(game));
+  }
+
+  function isPostponed(game) {
+    return /postponed|cancelled|canceled|suspended/i.test(gameStatus(game));
+  }
+
+  function gameEstimatedMinutes(game) {
+    const info = game.gameInfo || {};
+    const actual = Number(info.gameDurationMinutes);
+    if (actual > 0) return actual;
+
+    const delay = Number(info.delayDurationMinutes || 0);
+    const status = gameStatus(game).toLowerCase();
+    const activeDelayBonus = /delay|warmup/.test(status) ? 30 : 0;
+    return CONFIG.DEFAULT_GAME_MINUTES + delay + activeDelayBonus;
+  }
+
+  function estimatedConclusion(game) {
+    const start = new Date(game.gameDate);
+    return new Date(start.getTime() + gameEstimatedMinutes(game) * 60000);
+  }
+
+  function shouldHideGame(game) {
+    if (!isFinal(game)) return false;
+
+    const info = game.gameInfo || {};
+    const duration = Number(info.gameDurationMinutes || 0);
+    if (duration > 0) {
+      const end = new Date(new Date(game.gameDate).getTime() + duration * 60000);
+      return Date.now() > end.getTime() + CONFIG.HIDE_AFTER_FINAL_MINUTES * 60000;
+    }
+
+    const key = `mlb-weather-final-${game.gamePk}`;
+    let observed = Number(localStorage.getItem(key));
+    if (!observed) {
+      observed = Date.now();
+      localStorage.setItem(key, String(observed));
+    }
+    return Date.now() > observed + CONFIG.HIDE_AFTER_FINAL_MINUTES * 60000;
+  }
+
+  function gameCoordinates(game) {
+    const coordinates = game.venue?.location?.defaultCoordinates;
+    const lat = Number(coordinates?.latitude);
+    const lon = Number(coordinates?.longitude);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) return [lat, lon];
+
+    return TEAM_FALLBACK_COORDS[game.teams?.home?.team?.id] || null;
+  }
+
+  function isCanadianGame(game) {
+    const country =
+      game.venue?.location?.country ||
+      game.venue?.location?.countryCode ||
+      "";
+    const homeId = game.teams?.home?.team?.id;
+
+    return homeId === CONFIG.TORONTO_TEAM_ID ||
+      /canada|can/i.test(String(country));
+  }
+
+  function celsiusToFahrenheit(value) {
+    return Math.round((Number(value) * 9 / 5) + 32);
+  }
+
+  function kmhToMph(value) {
+    return Math.round(Number(value) * 0.621371);
+  }
+
+  function firstDefined(...values) {
+    return values.find(value => value !== undefined && value !== null && value !== "");
+  }
+
+  function recursivelyFindArrays(value, results = []) {
+    if (Array.isArray(value)) {
+      results.push(value);
+      value.forEach(item => recursivelyFindArrays(item, results));
+    } else if (value && typeof value === "object") {
+      Object.values(value).forEach(item => recursivelyFindArrays(item, results));
+    }
+    return results;
+  }
+
+  function recursivelyFindValue(object, keyPatterns) {
+    if (!object || typeof object !== "object") return undefined;
+
+    for (const [key, value] of Object.entries(object)) {
+      if (keyPatterns.some(pattern => pattern.test(key)) &&
+          value !== null &&
+          value !== undefined &&
+          typeof value !== "object") {
+        return value;
+      }
+    }
+
+    for (const value of Object.values(object)) {
+      if (value && typeof value === "object") {
+        const found = recursivelyFindValue(value, keyPatterns);
+        if (found !== undefined) return found;
+      }
+    }
+
+    return undefined;
+  }
+
+  function parseMSCDate(value) {
+    if (!value) return null;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  function normalizeMSCPeriod(item, fallbackTime) {
+    if (!item || typeof item !== "object") return null;
+
+    const startRaw = firstDefined(
+      item.startTime,
+      item.dateTime,
+      item.datetime,
+      item.validTime,
+      item.time,
+      recursivelyFindValue(item, [/start.*time/i, /^dateTime$/i, /^validTime$/i])
+    );
+
+    const startDate = parseMSCDate(startRaw) || fallbackTime || null;
+    if (!startDate) return null;
+
+    const temperatureRaw = firstDefined(
+      item.temperature,
+      item.temp,
+      item.airTemperature,
+      recursivelyFindValue(item, [/^temperature$/i, /^temp$/i, /air.*temp/i])
+    );
+
+    const condition = String(firstDefined(
+      item.condition,
+      item.conditions,
+      item.weather,
+      item.summary,
+      item.textSummary,
+      item.forecast,
+      recursivelyFindValue(item, [/condition/i, /weather/i, /summary/i, /forecastText/i]),
+      "Forecast"
+    ));
+
+    const precipRaw = firstDefined(
+      item.precipitationProbability,
+      item.probabilityOfPrecipitation,
+      item.pop,
+      item.likelihoodOfPrecipitation,
+      recursivelyFindValue(item, [/precip.*prob/i, /prob.*precip/i, /^pop$/i, /likelihood.*precip/i])
+    );
+
+    const windSpeedRaw = firstDefined(
+      item.windSpeed,
+      item.speed,
+      recursivelyFindValue(item, [/wind.*speed/i])
+    );
+
+    const windDirection = String(firstDefined(
+      item.windDirection,
+      item.direction,
+      recursivelyFindValue(item, [/wind.*direction/i]),
+      "Variable"
+    ));
+
+    const humidityRaw = firstDefined(
+      item.relativeHumidity,
+      item.humidity,
+      recursivelyFindValue(item, [/relative.*humidity/i, /^humidity$/i])
+    );
+
+    const tempNumber = Number(
+      typeof temperatureRaw === "object"
+        ? firstDefined(temperatureRaw.value, temperatureRaw.metric, temperatureRaw.celsius)
+        : temperatureRaw
+    );
+
+    const popNumber = Number(
+      typeof precipRaw === "object"
+        ? firstDefined(precipRaw.value, precipRaw.percent)
+        : precipRaw
+    );
+
+    const windNumberValue = Number(
+      typeof windSpeedRaw === "object"
+        ? firstDefined(windSpeedRaw.value, windSpeedRaw.metric, windSpeedRaw.kmh)
+        : String(windSpeedRaw ?? "").match(/\d+/)?.[0]
+    );
+
+    const humidityNumber = Number(
+      typeof humidityRaw === "object"
+        ? firstDefined(humidityRaw.value, humidityRaw.percent)
+        : humidityRaw
+    );
+
+    const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
+
+    return {
+      startTime: startDate.toISOString(),
+      endTime: endDate.toISOString(),
+      temperature: Number.isFinite(tempNumber) ? celsiusToFahrenheit(tempNumber) : 70,
+      temperatureUnit: "F",
+      shortForecast: condition,
+      detailedForecast: condition,
+      probabilityOfPrecipitation: {
+        value: Number.isFinite(popNumber) ? Math.max(0, Math.min(100, popNumber)) : 0
+      },
+      windSpeed: Number.isFinite(windNumberValue)
+        ? `${kmhToMph(windNumberValue)} mph`
+        : "Calm",
+      windDirection,
+      relativeHumidity: {
+        value: Number.isFinite(humidityNumber) ? humidityNumber : null
+      },
+      isDaytime: startDate.getHours() >= 6 && startDate.getHours() < 20,
+      source: "MSC"
+    };
+  }
+
+  function extractMSCPeriods(featureCollection) {
+    const features = featureCollection?.features || [];
+    const allObjects = [];
+
+    for (const feature of features) {
+      allObjects.push(feature?.properties || {});
+    }
+
+    const candidateArrays = allObjects.flatMap(object => recursivelyFindArrays(object));
+    const normalized = [];
+
+    for (const array of candidateArrays) {
+      for (let index = 0; index < array.length; index++) {
+        const fallback = new Date(Date.now() + index * 60 * 60 * 1000);
+        const period = normalizeMSCPeriod(array[index], fallback);
+        if (period && period.shortForecast !== "Forecast") normalized.push(period);
+      }
+    }
+
+    const unique = new Map();
+    normalized.forEach(period => {
+      const key = `${period.startTime}-${period.shortForecast}-${period.temperature}`;
+      unique.set(key, period);
+    });
+
+    return [...unique.values()].sort(
+      (a, b) => new Date(a.startTime) - new Date(b.startTime)
+    );
+  }
+
+  async function getMSCForecast(game) {
+    const coords = gameCoordinates(game) || [43.6414, -79.3894];
+    const [lat, lon] = coords;
+    const key = `msc-${lat.toFixed(3)},${lon.toFixed(3)}`;
+    const cached = cache.get(key);
+
+    if (cached && Date.now() - cached.savedAt < 20 * 60 * 1000) {
+      return cached.value;
+    }
+
+    const pad = 0.35;
+    const bbox = [
+      lon - pad,
+      lat - pad,
+      lon + pad,
+      lat + pad
+    ].join(",");
+
+    const url =
+      `https://api.weather.gc.ca/collections/${CONFIG.MSC_CITYPAGE_COLLECTION}/items` +
+      `?f=json&lang=en&limit=20&bbox=${encodeURIComponent(bbox)}`;
+
+    const data = await getJSON(url);
+    let periods = extractMSCPeriods(data);
+
+    /*
+      The City Page Weather collection can change its nested property layout.
+      When the experimental structured collection does not expose hourly
+      periods, use the official Toronto hourly forecast page as a lightweight
+      fallback and extract its table.
+    */
+    if (!periods.length) {
+      const pageURL =
+        `https://weather.gc.ca/en/forecast/hourly/index.html?coords=${lat.toFixed(3)}%2C${lon.toFixed(3)}`;
+      const response = await fetch(proxied(pageURL), { cache: "no-store" });
+      if (!response.ok) throw new Error("MSC hourly forecast unavailable.");
+      const html = await response.text();
+      const documentCopy = new DOMParser().parseFromString(html, "text/html");
+      const rows = [...documentCopy.querySelectorAll("table tbody tr")];
+      const now = new Date();
+
+      periods = rows.map((row, index) => {
+        const cells = [...row.querySelectorAll("th, td")]
+          .map(cell => cell.textContent.replace(/\s+/g, " ").trim());
+
+        if (cells.length < 4) return null;
+
+        const hourMatch = cells[0].match(/(\d{1,2}):(\d{2})/);
+        const tempMatch = cells[1].match(/-?\d+/);
+        const popMatch = cells[3].match(/\d+/);
+        const windText = cells[5] || cells[4] || "Calm";
+
+        if (!hourMatch || !tempMatch) return null;
+
+        const date = new Date(now);
+        date.setHours(Number(hourMatch[1]), Number(hourMatch[2]), 0, 0);
+        if (index > 0 && date < now && rows.length > 12) date.setDate(date.getDate() + 1);
+
+        const windMetric = Number(windText.match(/\d+/)?.[0] || 0);
+        return {
+          startTime: date.toISOString(),
+          endTime: new Date(date.getTime() + 60 * 60 * 1000).toISOString(),
+          temperature: celsiusToFahrenheit(Number(tempMatch[0])),
+          temperatureUnit: "F",
+          shortForecast: cells[2] || "Forecast",
+          detailedForecast: cells[2] || "Forecast",
+          probabilityOfPrecipitation: {
+            value: Number(popMatch?.[0] || 0)
+          },
+          windSpeed: windMetric ? `${kmhToMph(windMetric)} mph` : "Calm",
+          windDirection: windText.match(/^[A-Z]{1,3}/)?.[0] || "Variable",
+          relativeHumidity: { value: null },
+          isDaytime: date.getHours() >= 6 && date.getHours() < 20,
+          source: "MSC"
+        };
+      }).filter(Boolean);
+    }
+
+    if (!periods.length) throw new Error("No MSC hourly forecast periods found.");
+
+    const value = {
+      periods,
+      office: "MSC / Environment and Climate Change Canada",
+      provider: "MSC",
+      timeZone: "America/Toronto"
+    };
+
+    cache.set(key, { savedAt: Date.now(), value });
+    return value;
+  }
+
+  async function getNWSForecast(game) {
+    const coords = gameCoordinates(game);
+    if (!coords) return { unavailable: true, reason: "Ballpark coordinates unavailable." };
+
+    const key = `nws-${coords.map(n => Number(n).toFixed(3)).join(",")}`;
+    const cached = cache.get(key);
+    if (cached && Date.now() - cached.savedAt < 20 * 60 * 1000) return cached.value;
+
+    const [lat, lon] = coords;
+    const point = await getJSON(`https://api.weather.gov/points/${lat},${lon}`);
+    const hourlyURL = point?.properties?.forecastHourly;
+    if (!hourlyURL) throw new Error("NWS hourly forecast URL unavailable.");
+
+    const hourly = await getJSON(hourlyURL);
+    const value = {
+      periods: hourly?.properties?.periods || [],
+      office: point?.properties?.gridId || "NWS",
+      provider: "NWS",
+      timeZone: point?.properties?.timeZone || null
+    };
+    cache.set(key, { savedAt: Date.now(), value });
+    return value;
+  }
+
+  async function getOfficialForecast(game) {
+    return isCanadianGame(game)
+      ? getMSCForecast(game)
+      : getNWSForecast(game);
+  }
+
+  async function fetchSchedule() {
+    const start = new Date();
+    start.setHours(0,0,0,0);
+    const end = addDays(start, CONFIG.DAYS_AHEAD - 1);
+
+    const hydrate = [
+      "team",
+      "venue(location,timezone)",
+      "gameInfo"
+    ].join(",");
+
+    const url =
+      `https://statsapi.mlb.com/api/v1/schedule?sportId=1` +
+      `&startDate=${isoDateLocal(start)}` +
+      `&endDate=${isoDateLocal(end)}` +
+      `&hydrate=${encodeURIComponent(hydrate)}`;
+
+    const data = await getJSON(url);
+    return (data.dates || [])
+      .flatMap(day => day.games || [])
+      .sort((a,b) => new Date(a.gameDate) - new Date(b.gameDate));
+  }
+
+  async function hydrateCardWeather(game, node) {
+    try {
+      const forecast = await getOfficialForecast(game);
+      if (forecast.unavailable) {
+        node.querySelector(".card-temp").textContent = "N/A";
+        node.querySelector(".weather-label").textContent = "Forecast unavailable";
+        node.querySelector(".weather-icon").textContent = "❔";
+        node.querySelector(".card-rain-chance").textContent = "—";
+        return;
+      }
+
+      const period = weatherPeriodAt(forecast.periods, new Date(game.gameDate));
+      if (!period) throw new Error("No matching hourly period.");
+
+      const code = weatherCode(period);
+      const pop = Math.round(Number(period.probabilityOfPrecipitation?.value || 0));
+      const icon = node.querySelector(".weather-icon");
+      icon.textContent = weatherEmoji(period);
+      icon.setAttribute("aria-label", period.shortForecast || "Weather forecast");
+      node.querySelector(".card-rain-chance").textContent = `${pop}%`;
+      node.querySelector(".card-temp").textContent = `${Math.round(period.temperature)}°F`;
+
+      const label = node.querySelector(".weather-label");
+      label.textContent = code.label;
+      label.classList.toggle("alert", code.alert);
+    } catch (error) {
+      console.warn("Card forecast failed:", error);
+      node.querySelector(".card-temp").textContent = "—";
+      node.querySelector(".weather-label").textContent = "Forecast unavailable";
+      node.querySelector(".weather-icon").textContent = "❔";
+      node.querySelector(".card-rain-chance").textContent = "—";
+    }
+  }
+
+  function renderList() {
+    selectedGame = null;
+    const visibleGames = scheduleGames.filter(game => !shouldHideGame(game));
+
+    app.innerHTML = `
+      <div class="toolbar">
+        <div class="status-line">
+          Times shown in ${escapeHTML(USER_TIME_ZONE.replaceAll("_", " "))}<br>
+          Updated ${escapeHTML(formatTime(new Date()))}
+        </div>
+        <button class="refresh-button" id="refreshButton" type="button">↻ Refresh</button>
+      </div>
+      <div class="game-list" id="gameList"></div>
+    `;
+
+    document.getElementById("refreshButton").addEventListener("click", loadSchedule);
+
+    const list = document.getElementById("gameList");
+    if (!visibleGames.length) {
+      list.innerHTML = `<div class="section-message">No MLB games are scheduled in the next ${CONFIG.DAYS_AHEAD} days.</div>`;
+      return;
+    }
+
+    for (const game of visibleGames) {
+      const away = game.teams.away.team;
+      const home = game.teams.home.team;
+      const status = gameStatus(game);
+      const showStatus = !/scheduled|preview/i.test(status);
+      const button = document.createElement("button");
+      button.className = "game-card";
+      button.type = "button";
+      button.setAttribute("aria-label", `${away.name} at ${home.name}, ${formatCardDate(new Date(game.gameDate))}`);
+      button.innerHTML = `
+        <span class="matchup">
+          <span class="team-mini">
+            <img class="team-logo" src="${teamLogo(away.id)}" alt="">
+            <span class="team-name">${escapeHTML(away.teamName || away.name)}</span>
+          </span>
+          <span class="versus">vs</span>
+          <span class="team-mini">
+            <img class="team-logo" src="${teamLogo(home.id)}" alt="">
+            <span class="team-name">${escapeHTML(home.teamName || home.name)}</span>
+          </span>
+        </span>
+
+        <span class="weather-summary">
+          <span class="weather-display">
+            <span class="weather-icon" role="img" aria-label="Loading weather">⏳</span>
+            <span class="card-rain-chance" aria-label="Rain chance">—</span>
+          </span>
+          <span class="weather-label">Loading…</span>
+        </span>
+
+        <span class="game-time-block">
+          <span class="card-temp">—</span>
+          <span class="card-time">${escapeHTML(formatCardDate(new Date(game.gameDate)))}</span>
+          ${showStatus ? `<span class="card-status">${escapeHTML(status)}</span>` : ""}
+        </span>
+      `;
+      button.addEventListener("click", () => {
+        location.hash = `game=${game.gamePk}`;
+      });
+      list.appendChild(button);
+      hydrateCardWeather(game, button);
+    }
+  }
+
+  function statusBannerText(game) {
+    const status = gameStatus(game);
+    const minutes = gameEstimatedMinutes(game);
+    const end = estimatedConclusion(game);
+
+    if (isPostponed(game)) return status;
+    if (/delay/i.test(status)) return `${status} · estimated end ${formatTime(end)}`;
+    if (game.status?.abstractGameState === "Live") return `${status} · estimated ${minutes} min total`;
+    return `Estimated game window: ${formatTime(new Date(game.gameDate))}–${formatTime(end)}`;
+  }
+
+  async function renderDetail(game) {
+    selectedGame = game;
+    const away = game.teams.away.team;
+    const home = game.teams.home.team;
+    const start = new Date(game.gameDate);
+    const rangeStart = new Date(start.getTime() - 3 * 60 * 60 * 1000);
+    const rangeEnd = new Date(start.getTime() + 5 * 60 * 60 * 1000);
+    const totalSteps = Math.round((rangeEnd - rangeStart) / (30 * 60 * 1000));
+    const initialDate = roundToHalfHour(start);
+    const initialStep = Math.max(0, Math.min(totalSteps,
+      Math.round((initialDate - rangeStart) / (30 * 60 * 1000))
+    ));
+
+    app.innerHTML = `
+      <div class="toolbar">
+        <button class="back-button" id="backButton" type="button">← All Games</button>
+        <div class="status-line">Times: ${escapeHTML(USER_TIME_ZONE.replaceAll("_", " "))}</div>
+      </div>
+
+      <article class="detail-card">
+        <div class="detail-matchup">
+          <div class="team-large">
+            <img src="${teamLogo(away.id)}" alt="">
+            <strong>${escapeHTML(away.teamName || away.name)}</strong>
+          </div>
+          <div class="detail-vs">VS</div>
+          <div class="team-large">
+            <img src="${teamLogo(home.id)}" alt="">
+            <strong>${escapeHTML(home.teamName || home.name)}</strong>
+          </div>
+        </div>
+
+        <div class="venue-line">${escapeHTML(game.venue?.name || "Ballpark")}</div>
+        <div class="date-line">${escapeHTML(formatDetailDate(start))}</div>
+        <div class="status-banner" id="statusBanner">${escapeHTML(statusBannerText(game))}</div>
+
+        <div id="detailWeather" class="loading">
+          <div><div class="spinner"></div>Loading official hourly forecast…</div>
+        </div>
+      </article>
+    `;
+
+    document.getElementById("backButton").addEventListener("click", () => {
+      location.hash = "";
+    });
+
+    try {
+      const forecast = await getOfficialForecast(game);
+      if (forecast.unavailable) {
+        document.getElementById("detailWeather").innerHTML = `
+          <div class="section-message">${escapeHTML(forecast.reason)}</div>
+        `;
+        return;
+      }
+
+      document.getElementById("detailWeather").innerHTML = `
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-title">Conditions</div>
+            <div class="metric-value" id="conditionsValue">
+              <span class="metric-inline-icon" id="conditionsIcon" role="img" aria-label="Weather">⏳</span>
+              <span id="temperatureValue">—</span>
+              <span class="detail-rain-inline" id="conditionsRain">—</span>
+            </div>
+            <span class="metric-sub" id="conditionsSub">—</span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-title">Rain Chance</div>
+            <div class="metric-value" id="rainValue">—</div>
+            <span class="metric-sub" id="rainSourceLabel">Official probability</span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-title">Wind</div>
+            <div class="metric-value" id="windValue">—</div>
+            <span class="metric-sub" id="windSub">—</span>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <div class="timeline-readout">
+            <span>Forecast time</span>
+            <span id="sliderTime">—</span>
+          </div>
+          <div class="slider-wrap">
+            <div class="game-window" id="gameWindow"><div class="game-window-label">Estimated game</div></div>
+            <input
+              id="timeSlider"
+              type="range"
+              min="0"
+              max="${totalSteps}"
+              step="1"
+              value="${initialStep}"
+              aria-label="Forecast time"
+            >
+          </div>
+          <div class="tick-row" id="tickRow"></div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-title">Rain Delay Odds</div>
+            <div class="metric-value" id="delayValue">—</div>
+            <span class="metric-sub" id="delaySub">Model estimate</span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-title">Home Run Potential</div>
+            <div class="metric-value small" id="hrValue">—</div>
+            <span class="metric-sub">Weather-only estimate</span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-title">Game Weather Rating</div>
+            <div class="metric-value small" id="ratingValue">—</div>
+            <span class="metric-sub">Weather comfort score</span>
+          </div>
+        </div>
+
+        <p class="fine-print">
+          Weather is the nearest available official hourly forecast from the National Weather
+          Service for U.S. games or the Meteorological Service of Canada for Canadian games.
+          Rain-delay odds, home-run potential, the game window, and the weather rating are estimates,
+          not official MLB decisions. Retractable-roof status is not included.
+          Weather source: ${escapeHTML(forecast.office)}.
+        </p>
+      `;
+
+      document.getElementById("rainSourceLabel").textContent =
+        forecast.provider === "MSC" ? "MSC probability" : "NWS probability";
+
+      const slider = document.getElementById("timeSlider");
+      const tickRow = document.getElementById("tickRow");
+      const gameWindow = document.getElementById("gameWindow");
+
+      const tickDates = [0, .25, .5, .75, 1].map(fraction =>
+        new Date(rangeStart.getTime() + fraction * (rangeEnd - rangeStart))
+      );
+      tickRow.innerHTML = tickDates.map(date => `<span>${escapeHTML(formatTime(date))}</span>`).join("");
+
+      function updateGameWindow() {
+        const gameEnd = estimatedConclusion(game);
+        const left = Math.max(0, Math.min(100, ((start - rangeStart) / (rangeEnd - rangeStart)) * 100));
+        const right = Math.max(0, Math.min(100, ((gameEnd - rangeStart) / (rangeEnd - rangeStart)) * 100));
+        gameWindow.style.left = `${left}%`;
+        gameWindow.style.width = `${Math.max(2, right - left)}%`;
+        gameWindow.querySelector(".game-window-label").textContent =
+          /delay/i.test(gameStatus(game)) ? "Delay-adjusted estimate" : "Estimated game";
+      }
+
+      function updateMetrics() {
+        const target = new Date(rangeStart.getTime() + Number(slider.value) * 30 * 60 * 1000);
+        const period = weatherPeriodAt(forecast.periods, target);
+        document.getElementById("sliderTime").textContent = formatDetailDate(target);
+
+        if (!period) return;
+
+        const pop = Math.round(Number(period.probabilityOfPrecipitation?.value || 0));
+        const delay = delayRisk(period);
+        const humidity = period.relativeHumidity?.value;
+
+        const conditionsIcon = document.getElementById("conditionsIcon");
+        conditionsIcon.textContent = weatherEmoji(period);
+        conditionsIcon.setAttribute("aria-label", period.shortForecast || "Weather forecast");
+        document.getElementById("temperatureValue").textContent = `${Math.round(period.temperature)}°F`;
+        document.getElementById("conditionsRain").textContent = `${pop}%`;
+        document.getElementById("conditionsSub").textContent =
+          `${period.shortForecast || "Forecast"}${humidity != null ? ` · Humidity ${Math.round(humidity)}%` : ""}`;
+        document.getElementById("rainValue").textContent = `${pop}%`;
+        document.getElementById("windValue").textContent = period.windSpeed || "Calm";
+        document.getElementById("windSub").textContent = period.windDirection || "Variable";
+        document.getElementById("delayValue").textContent = delay.value;
+        document.getElementById("delaySub").textContent = `${delay.label} estimated risk`;
+        document.getElementById("hrValue").textContent = homeRunPotential(period);
+        document.getElementById("ratingValue").textContent = weatherRating(period);
+      }
+
+      slider.addEventListener("input", updateMetrics);
+      updateGameWindow();
+      updateMetrics();
+    } catch (error) {
+      console.error(error);
+      document.getElementById("detailWeather").innerHTML = `
+        <div class="section-message">
+          The official government forecast could not be loaded right now.<br>
+          <small>${escapeHTML(error.message)}</small>
+        </div>
+      `;
+    }
+  }
+
+  async function loadSchedule() {
+    app.innerHTML = `<div class="loading"><div><div class="spinner"></div>Loading games…</div></div>`;
+    try {
+      scheduleGames = await fetchSchedule();
+      route();
+    } catch (error) {
+      console.error(error);
+      app.innerHTML = `
+        <div class="section-message">
+          MLB game data could not be loaded.<br><br>
+          Confirm that GitHub Pages is using HTTPS and that the MLB endpoint is reachable.
+          A CORS proxy can be added in <code>CONFIG.CORS_PROXY</code> if your host blocks it.<br><br>
+          <small>${escapeHTML(error.message)}</small>
+        </div>
+      `;
+    }
+  }
+
+  function route() {
+    const match = location.hash.match(/^#game=(\d+)/);
+    if (!match) {
+      renderList();
+      return;
+    }
+
+    const gamePk = Number(match[1]);
+    const game = scheduleGames.find(item => item.gamePk === gamePk);
+    if (!game) {
+      location.hash = "";
+      return;
+    }
+    renderDetail(game);
+  }
+
+  function solarTimes(date, latitude, longitude) {
+    // Compact NOAA-style sunrise/sunset approximation.
+    const rad = Math.PI / 180;
+    const dayStart = new Date(date.getFullYear(), 0, 0);
+    const N = Math.floor((date - dayStart) / 86400000);
+    const lngHour = longitude / 15;
+
+    function calculate(isSunrise) {
+      const t = N + (((isSunrise ? 6 : 18) - lngHour) / 24);
+      const M = (0.9856 * t) - 3.289;
+      let L = M + (1.916 * Math.sin(M * rad)) + (0.020 * Math.sin(2 * M * rad)) + 282.634;
+      L = (L + 360) % 360;
+
+      let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+      RA = (RA + 360) % 360;
+      const Lquadrant = Math.floor(L / 90) * 90;
+      const RAquadrant = Math.floor(RA / 90) * 90;
+      RA = (RA + (Lquadrant - RAquadrant)) / 15;
+
+      const sinDec = 0.39782 * Math.sin(L * rad);
+      const cosDec = Math.cos(Math.asin(sinDec));
+      const cosH = (Math.cos(90.833 * rad) - (sinDec * Math.sin(latitude * rad))) /
+                   (cosDec * Math.cos(latitude * rad));
+      if (cosH > 1 || cosH < -1) return null;
+
+      let H = isSunrise
+        ? 360 - (Math.acos(cosH) / rad)
+        : Math.acos(cosH) / rad;
+      H /= 15;
+
+      const T = H + RA - (0.06571 * t) - 6.622;
+      let UT = (T - lngHour + 24) % 24;
+
+      const result = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+      result.setUTCMinutes(Math.round(UT * 60));
+      return result;
+    }
+
+    return { sunrise: calculate(true), sunset: calculate(false) };
+  }
+
+  function setTheme(theme, save = false) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')
+      .setAttribute("content", theme === "dark" ? "#121212" : "#eeeeeb");
+    if (save) localStorage.setItem("mlb-weather-theme", theme);
+    themeButton.textContent = theme === "dark" ? "☀" : "☾";
+    themeButton.title = theme === "dark" ? "Use light mode" : "Use dark mode";
+  }
+
+  function chooseAutomaticTheme() {
+    const saved = localStorage.getItem("mlb-weather-theme");
+    if (saved === "light" || saved === "dark") {
+      setTheme(saved);
+      return;
+    }
+
+    // A device/OS permanent preference takes priority.
+    const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+    const lightQuery = matchMedia("(prefers-color-scheme: light)");
+    if (darkQuery.matches) {
+      setTheme("dark");
+      return;
+    }
+    if (lightQuery.matches) {
+      setTheme("light");
+      return;
+    }
+
+    // If no explicit OS preference is exposed, use local daylight.
+    const applyByPosition = position => {
+      const now = new Date();
+      const { sunrise, sunset } = solarTimes(
+        now,
+        position.coords.latitude,
+        position.coords.longitude
+      );
+      const daylight = sunrise && sunset && now >= sunrise && now < sunset;
+      setTheme(daylight ? "light" : "dark");
+    };
+
+    const fallback = () => {
+      const hour = new Date().getHours();
+      setTheme(hour >= 7 && hour < 19 ? "light" : "dark");
+    };
+
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(applyByPosition, fallback, {
+        enableHighAccuracy: false,
+        timeout: 4000,
+        maximumAge: 60 * 60 * 1000
+      });
+    } else {
+      fallback();
+    }
+  }
+
+  themeButton.addEventListener("click", () => {
+    const current = document.documentElement.dataset.theme || "light";
+    setTheme(current === "dark" ? "light" : "dark", true);
+  });
+
+  window.addEventListener("hashchange", route);
+
+  chooseAutomaticTheme();
+  loadSchedule();
+
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(async () => {
+    try {
+      scheduleGames = await fetchSchedule();
+      if (selectedGame) {
+        const updated = scheduleGames.find(g => g.gamePk === selectedGame.gamePk);
+        if (updated) renderDetail(updated);
+      } else {
+        renderList();
+      }
+    } catch (error) {
+      console.warn("Background refresh failed:", error);
+    }
+  }, CONFIG.REFRESH_MINUTES * 60 * 1000);
+  </script>
+</body>
+</html>
